@@ -74,34 +74,52 @@ function switches() {
         $counts[count($ipData)][] = $ip;
     }
     //add_output('1 Count:'.count($counts[1]).'<br>2 Count:'.count($counts[2]).'<br>3 Count:'.count($counts[3]).'<br>');
-    $table = new TFTable;
+    // The Add Switch row is its own form. The switch list is a separate table
+    // with no form around it: its per-row Add to Cacti/Observium and Import
+    // buttons are forms of their own, and a form nested inside another is
+    // dropped by the browser, which merged the first row's hidden fields
+    // (choice=none.switch_install, install[]=cacti, id=N) into the Add Switch
+    // submit.
+    $headers = ['Name', 'Type', 'IP', 'Avail', 'Ver', 'Community'];
+    $addTable = new TFTable;
     // B009: manual add posts to switch_add which now requires POST + token.
-    $table->set_method('POST');
-    $table->add_hidden('choice', 'switch_add');
-    $table->add_hidden('action', 'add');
-    $table->csrf('switch_add', false);
+    $addTable->set_method('POST');
+    $addTable->add_hidden('choice', 'switch_add');
+    $addTable->add_hidden('action', 'add');
+    $addTable->csrf('switch_add', false);
+    $addTable->set_title('Add Switch');
+    foreach ($headers as $header) {
+        $addTable->add_field($header);
+    }
+    $addTable->set_colspan(3);
+    $addTable->add_field('Install');
+    $addTable->add_field('&nbsp;');
+    $addTable->add_row();
+    $addTable->add_field($addTable->make_input('name', $newId, 15));
+    $addTable->add_field(make_select('type', ['cisco', 'junos'], ['Cisco', 'Juniper']));
+    $addTable->add_field($addTable->make_input('ip', '', 15));
+    $addTable->add_field(make_select('available', [0, 1], ['No', 'Yes'], 1));
+    $addTable->add_field(make_select('ver', ['v1', 'v2c'], ['v1', 'v2c'], 'v2c'));
+    $addTable->add_field($addTable->make_input('community', $defaultCommunity, 15));
+    $addTable->add_field('&nbsp;');
+    $addTable->add_field($addTable->make_checkbox('install[]', 'observium', true, 'title="Add To Observium"'));
+    $addTable->add_field($addTable->make_checkbox('install[]', 'cacti', true, 'title="Add To Cacti"'));
+    $addTable->add_field($addTable->make_submit('Add Switch', false, true, 'class="btn btn-sm btn-primary"'));
+    $addTable->add_row();
+    $addTable->hide_table();
+    add_output($addTable->get_table());
+    $table = new TFTable;
+    // no <form> around the list (hide_form() would also turn make_link() into plain text)
+    $table->hide_startform();
+    $table->hide_endform();
     $table->set_title('Switches');
-    $table->add_field('Name');
-    $table->add_field('Type');
-    $table->add_field('IP');
-    $table->add_field('Avail');
-    $table->add_field('Ver');
-    $table->add_field('Community');
-    $table->set_colspan(3);        
+    foreach ($headers as $header) {
+        $table->add_field($header);
+    }
+    $table->set_colspan(3);
     $table->add_field('Links');
     $table->set_col_style('min-width: 250px;');
     $table->add_field('Notes');
-    $table->add_row();
-    $table->add_field($table->make_input('name', $newId, 15));
-    $table->add_field(make_select('type', ['cisco', 'junos'], ['Cisco', 'Juniper']));
-    $table->add_field($table->make_input('ip', '', 15));
-    $table->add_field(make_select('available', [0, 1], ['No', 'Yes'], 1));
-    $table->add_field(make_select('ver', ['v1', 'v2c'], ['v1', 'v2c'], 'v2c'));
-    $table->add_field($table->make_input('community', $defaultCommunity, 15));
-    $table->add_field('&nbsp;');
-    $table->add_field($table->make_checkbox('install[]', 'observium', true, 'title="Add To Obsdervium"'));
-    $table->add_field($table->make_checkbox('install[]', 'cacti', true, 'title="Add To Cacti"'));
-    $table->add_field($table->make_submit('Add Switch', false, true, 'class="btn btn-sm btn-primary"'));
     $table->add_row();
     foreach ($counts as $count => $countIps) {
         foreach ($countIps as $ip) {
